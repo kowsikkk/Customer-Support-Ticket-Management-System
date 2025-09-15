@@ -1,0 +1,5 @@
+- [x] Update postcss.config.js to use 'tailwindcss' plugin instead of '@tailwindcss/postcss'
+- [x] Update index.css to use @import "tailwindcss" and add @config for Tailwind v4
+- [x] Config moved to CSS, tailwind.config.js left as is to avoid conflicts
+- [ ] Restart the React dev server to apply changes
+- [ ] Verify that the build error is resolved
