@@ -9,6 +9,8 @@ const CustomerDashboard = () => {
     const [tickets, setTickets] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [currentPage, setCurrentPage] = useState(1);
+    const [ticketsPerPage, setTicketsPerPage] = useState(5);
     const { user } = useAuth();
     const navigate = useNavigate();
 
@@ -116,11 +118,25 @@ const CustomerDashboard = () => {
                         </div>
                     ) : (
                         <div>
-                            <div className="px-6 py-4 border-b border-gray-200">
+                            <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
                                 <h3 className="text-lg font-semibold text-gray-900">Your Tickets ({tickets.length})</h3>
+                                <select
+                                    value={ticketsPerPage}
+                                    onChange={(e) => {
+                                        setTicketsPerPage(Number(e.target.value));
+                                        setCurrentPage(1);
+                                    }}
+                                    className="text-sm border border-gray-300 rounded-md px-3 py-1"
+                                >
+                                    <option value={5}>5 per page</option>
+                                    <option value={10}>10 per page</option>
+                                    <option value={20}>20 per page</option>
+                                </select>
                             </div>
                             <div className="divide-y divide-gray-200">
-                                {tickets.map((ticket) => (
+                                {tickets
+                                    .slice((currentPage - 1) * ticketsPerPage, currentPage * ticketsPerPage)
+                                    .map((ticket) => (
                                     <div key={ticket.id} className="p-6">
                                         <div className="flex items-start justify-between">
                                             <div className="flex-1 min-w-0">
@@ -176,6 +192,42 @@ const CustomerDashboard = () => {
                                     </div>
                                 ))}
                             </div>
+                            {Math.ceil(tickets.length / ticketsPerPage) > 1 && (
+                                <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+                                    <div className="text-sm text-gray-700">
+                                        Showing {((currentPage - 1) * ticketsPerPage) + 1} to {Math.min(currentPage * ticketsPerPage, tickets.length)} of {tickets.length} tickets
+                                    </div>
+                                    <div className="flex space-x-2">
+                                        <button
+                                            onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                                            disabled={currentPage === 1}
+                                            className="px-3 py-1 text-sm border border-gray-300 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                                        >
+                                            Previous
+                                        </button>
+                                        {Array.from({ length: Math.ceil(tickets.length / ticketsPerPage) }, (_, i) => i + 1).map(page => (
+                                            <button
+                                                key={page}
+                                                onClick={() => setCurrentPage(page)}
+                                                className={`px-3 py-1 text-sm border rounded-md ${
+                                                    currentPage === page
+                                                        ? 'bg-primary-600 text-white border-primary-600'
+                                                        : 'border-gray-300 hover:bg-gray-50'
+                                                }`}
+                                            >
+                                                {page}
+                                            </button>
+                                        ))}
+                                        <button
+                                            onClick={() => setCurrentPage(prev => Math.min(prev + 1, Math.ceil(tickets.length / ticketsPerPage)))}
+                                            disabled={currentPage === Math.ceil(tickets.length / ticketsPerPage)}
+                                            className="px-3 py-1 text-sm border border-gray-300 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                                        >
+                                            Next
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>
