@@ -29,7 +29,7 @@ public class CategoryController {
     }
 
     @PutMapping("/updateKbCategorydata/{id}")
-    public String UpdateKbCategoryData(@PathVariable Long id,@RequestBody CategoryEntity data) {
-        return service.updateKbCategoryData(id,data);
+    public CategoryEntity UpdateKbCategoryData(@PathVariable Long id, @RequestBody CategoryEntity data) {
+        return service.updateKbCategoryData(id, data);
     }
 }

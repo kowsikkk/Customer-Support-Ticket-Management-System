@@ -52,42 +52,48 @@ A comprehensive, professional web-based customer support ticket management syste
 - Maven 3.6+
 
 ### Database Setup
-1. **Create MySQL Database**:
-   ```sql
-   CREATE DATABASE ADP_Project;
-   ```
-2. **Configure Database Connection**:
-   Update `springapp/src/main/resources/application.properties`:
-   ```properties
-   spring.datasource.url=jdbc:mysql://localhost:3306/ADP_Project
-   spring.datasource.username=your_username
-   spring.datasource.password=your_password
-   ```
-3. **Automatic Schema Creation**:
-   - Tables will be created automatically by Hibernate
-   - Sample data will be populated on first run
-   - No manual SQL scripts required
+1. **Create MySQL Database** (`ADP_Project`) and run the versioned SQL scripts in `springapp/db/migrations/`:
+   - `001_initial_schema.sql` (creates all 7 tables if missing)
+   - `002_seed_reference_data.sql` (seeds required categories and priorities idempotently)
+   - `003_add_resolved_at_column.sql` (existing databases only, if missing `resolved_at`)
+   - `004_runtime_least_privilege_user.sql` (template for creating a least-privilege runtime DB user)
+2. Production runs with `spring.jpa.hibernate.ddl-auto=none`, `spring.jpa.generate-ddl=false`, and `spring.jpa.show-sql=false`.
 
-### Backend Setup
+### Environment Variables (Backend)
+Copy placeholders from `springapp/.env.example` and configure them in your shell or hosting platform (Render):
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `DB_URL` | Yes | JDBC URL (e.g., `jdbc:mysql://<host>:4000/ADP_Project?sslMode=VERIFY_IDENTITY&enabledTLSProtocols=TLSv1.2,TLSv1.3`) |
+| `DB_USERNAME` | Yes | Least-privilege runtime DB username |
+| `DB_PASSWORD` | Yes | Runtime DB password |
+| `JWT_SECRET` | Yes | Strong random secret (at least 32 bytes / 256 bits for HS256) |
+| `FRONTEND_URL` | Yes (prod) | Explicit frontend origin URL (comma-separated if multiple; wildcards rejected) |
+| `PORT` | No | Server port (defaults to `8080`) |
+| `INITIAL_ADMIN_EMAIL` | Optional | One-time idempotent initial Admin email |
+| `INITIAL_ADMIN_PASSWORD` | Optional | One-time initial Admin password (min 8 chars; remove after first login) |
+| `INITIAL_ADMIN_NAME` | Optional | Display name for the initial Admin |
+
+### Environment Variables (Frontend)
+Copy placeholders from `reactapp/.env.example` and configure them in Vercel:
+
+| Variable | Description |
+|----------|-------------|
+| `REACT_APP_API_URL` | Deployed backend base URL (defaults to `http://localhost:8080` locally) |
+
+### Backend Setup (Local)
 1. Navigate to the `springapp` directory:
    ```bash
    cd springapp
    ```
-2. Run the Spring Boot application:
+2. Export `DB_USERNAME`, `DB_PASSWORD`, and `JWT_SECRET` (and optionally `DB_URL`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD`).
+3. Run with the explicit `local` profile:
    ```bash
-   mvn spring-boot:run
+   ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
    ```
-   Or using Maven wrapper:
-   ```bash
-   ./mvnw spring-boot:run
-   ```
-3. The backend will start on `http://localhost:8080`
-4. **Sample data will be automatically initialized** including:
-   - Default users (admin, agent, customer)
-   - Ticket categories and priorities
-   - Knowledge base articles
+4. The backend will start on `http://localhost:8080` (health check: `GET /health`).
 
-### Frontend Setup
+### Frontend Setup (Local)
 1. Navigate to the `reactapp` directory:
    ```bash
    cd reactapp
@@ -100,12 +106,7 @@ A comprehensive, professional web-based customer support ticket management syste
    ```bash
    npm start
    ```
-4. The frontend will start on `http://localhost:3000`
-5. **Professional UI will be available** with:
-   - Modern design system
-   - Responsive layouts
-   - Professional animations
-   - Enhanced user experience
+4. The frontend will start on `http://localhost:3000`.
 
 ### 🎉 Access the Application
 - **Frontend**: http://localhost:3000
@@ -115,15 +116,13 @@ A comprehensive, professional web-based customer support ticket management syste
 
 ## 🚀 Quick Start
 
-### Default Users
+### Initial Admin Provisioning
 
-The system comes with pre-configured users for immediate testing:
+No default user accounts or hardcoded passwords exist in the repository.
 
-| Role | Email | Password | Description |
-|------|-------|----------|-------------|
-| **Admin** | admin@customersupport.com | admin123 | Full system access, user management, analytics |
-| **Agent** | agent@customersupport.com | agent123 | Ticket management, customer support |
-| **Customer** | customer@example.com | customer123 | Create tickets, track progress |
+- **Public registration** (`POST /auth/register`) creates **CUSTOMER** accounts only.
+- To provision the first **ADMIN** account safely, set `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` (at least 8 characters) in the environment before starting the backend. Provisioning is idempotent and will not overwrite an existing account. Remove `INITIAL_ADMIN_PASSWORD` after verifying login.
+- Authenticated **Admins** create **Agent** (and other user) accounts via **User Management**.
 
 ### 🎯 Key Features by Role
 
@@ -145,34 +144,57 @@ The system comes with pre-configured users for immediate testing:
 - **Knowledge Base Management** - Add and edit help articles
 - **System Monitoring** - Track system performance and usage
 
+## Cloud Deployment
+
+- **Frontend (Vercel Hobby):** Set Root Directory to `reactapp`, add `REACT_APP_API_URL`, and deploy. `reactapp/vercel.json` handles React Router SPA rewrites.
+- **Backend (Render Free Docker):** Set Root Directory to `springapp`, configure Docker runtime (`springapp/Dockerfile` builds with Java 17 and runs as non-root user), set Health Check Path to `/health`, and configure `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, and `FRONTEND_URL`.
+- **Database (TiDB Cloud Starter):** Create `ADP_Project`, run migrations from `springapp/db/migrations/` with an admin account, then run the backend with a least-privilege runtime account over TLS.
+
 ## API Endpoints
+
+### Health
+- `GET /health` - Lightweight public health check (`{"status":"UP"}`)
 
 ### Authentication
 - `POST /auth/login` - User login
-- `POST /auth/register` - Customer registration
+- `POST /auth/register` - Public customer registration (`CUSTOMER` only)
 
 ### Tickets
-- `GET /api/tickets` - Get all tickets (Agent/Admin)
-- `GET /api/tickets/my` - Get customer's tickets
-- `POST /api/tickets` - Create new ticket
-- `GET /api/tickets/{id}` - Get ticket details
-- `PUT /api/tickets/{id}` - Update ticket
-- `PUT /api/tickets/{id}/assign` - Assign ticket
-- `PUT /api/tickets/{id}/status` - Update ticket status
+- `GET /api/tickets/fetchTicketsdetails` - Get tickets (`ADMIN`: all, `AGENT`: assigned + unassigned)
+- `GET /api/tickets/my` - Get customer's tickets (`CUSTOMER`)
+- `POST /api/tickets` - Create new ticket (`CUSTOMER`)
+- `GET /api/tickets/{id}` - Get ticket details (ownership/assignment enforced)
+- `PUT /api/tickets/{id}` - Update ticket (`ADMIN` or assigned `AGENT`)
+- `PUT /api/tickets/{id}/assign` - Assign ticket (`ADMIN` or self-assign by `AGENT`)
+- `PUT /api/tickets/{id}/status` - Update ticket status (role/ownership/assignment enforced)
+- `PUT /api/tickets/updateTicketAssign/{id}/unassign` - Unassign ticket while preserving responses
+- `POST /api/tickets/{id}/responses` - Add response (ownership/assignment enforced)
+- `DELETE /api/tickets/{id}` - Delete ticket and dependent responses/attachments (`ADMIN`)
 
 ### Configuration
-- `GET /api/config/categories` - Get ticket categories
-- `GET /api/config/priorities` - Get ticket priorities
+- `GET /api/config/categories` - Get ticket categories (authenticated)
+- `POST /api/config/categories` - Create ticket category (`ADMIN`)
+- `GET /api/config/priorities` - Get ticket priorities (authenticated)
+- `POST /api/config/priorities` - Create ticket priority (`ADMIN`)
 
 ### Knowledge Base
-- `GET /api/kb/articles` - Get all articles
-- `GET /api/kb/articles/{id}` - Get article by ID
+- `GET /api/kbArticles/fetchKbArticlesdetails` - Get all articles (authenticated)
+- `GET /api/kbArticles/{id}` - Get article by ID (authenticated)
+- `POST /api/kbArticles/insertKbArticlesdata` - Create article (`ADMIN`)
+- `PUT /api/kbArticles/updateKbArticlesdata/{id}` - Update article (`ADMIN`)
+- `DELETE /api/kbArticles/deleteKbArticlesdata/{id}` - Delete article (`ADMIN`)
 
 ### User Management (Admin only)
-- `GET /api/users` - Get all users
-- `POST /api/users/agent` - Create new agent
-- `PUT /api/users/{id}` - Update user
-- `DELETE /api/users/{id}` - Delete user
+- `GET /api/users/fetchUsersdetails` - Get all users
+- `GET /api/users/{id}` - Get user by ID
+- `POST /api/users/insertUsersdata` - Create user (including `AGENT`)
+- `PUT /api/users/updateUsersdata/{id}` - Update user
+- `DELETE /api/users/deleteUsersdata/{id}` - Delete user
+
+### Reports (Admin only)
+- `GET /api/reports/status-breakdown` - Ticket counts by status
+- `GET /api/reports/resolution-time` - Average resolution time based on `resolved_at`
+- `GET /api/reports/agent-performance` - Assigned/resolved ticket metrics per agent
 
 ## 📁 Enhanced Project Structure
 

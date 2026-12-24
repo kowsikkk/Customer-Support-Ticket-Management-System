@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { kbService } from '../util/kbService';
@@ -16,28 +16,23 @@ const KnowledgeBase = () => {
     const [creating, setCreating] = useState(false);
     const { user } = useAuth();
 
-    useEffect(() => {
-        fetchArticles();
-    }, []);
-
-    useEffect(() => {
-        filterArticles();
-    }, [articles, searchTerm]);
-
-    const fetchArticles = async () => {
+    const fetchArticles = useCallback(async () => {
         try {
             const data = await kbService.getAllArticles();
             setArticles(data);
         } catch (error) {
-            // Fallback to mock data if API fails
             setError('Failed to load knowledge base articles. Please try again later.');
         }
         finally {
             setLoading(false);
         }
-    };
+    }, []);
 
-    const filterArticles = () => {
+    useEffect(() => {
+        fetchArticles();
+    }, [fetchArticles]);
+
+    useEffect(() => {
         if (!searchTerm) {
             setFilteredArticles(articles);
         } else {
@@ -47,7 +42,7 @@ const KnowledgeBase = () => {
             );
             setFilteredArticles(filtered);
         }
-    };
+    }, [articles, searchTerm]);
 
     const handleArticleClick = (article) => {
         setSelectedArticle(article);

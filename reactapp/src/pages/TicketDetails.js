@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ticketService } from '../util/ticketService';
@@ -16,24 +16,22 @@ const TicketDetails = () => {
     const [newResponse, setNewResponse] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
-    useEffect(() => {
-        fetchTicketDetails();
-    }, [id]);
-
-    const fetchTicketDetails = async () => {
+    const fetchTicketDetails = useCallback(async () => {
         try {
             const ticketData = await ticketService.getTicketById(id);
-            console.log('Fetched ticket data:', ticketData);
             setTicket(ticketData);
             setResponses(ticketData.responses || []);
-            console.log('Set responses:', ticketData.responses || []);
         } catch (error) {
             console.error('Error fetching ticket details:', error);
             setError('Failed to fetch ticket details');
         } finally {
             setLoading(false);
         }
-    };
+    }, [id]);
+
+    useEffect(() => {
+        fetchTicketDetails();
+    }, [fetchTicketDetails]);
 
     const handleAddResponse = async (e) => {
         e.preventDefault();

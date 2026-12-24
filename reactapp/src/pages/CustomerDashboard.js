@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import { ticketService } from '../util/ticketService';
 import DashboardLayout from '../components/DashboardLayout';
 import RoleBasedAccess from '../components/RoleBasedAccess';
@@ -11,7 +10,6 @@ const CustomerDashboard = () => {
     const [error, setError] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [ticketsPerPage, setTicketsPerPage] = useState(5);
-    const { user } = useAuth();
     const navigate = useNavigate();
 
     useEffect(() => {

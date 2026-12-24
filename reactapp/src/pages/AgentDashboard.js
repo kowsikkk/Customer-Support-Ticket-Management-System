@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ticketService } from '../util/ticketService';
-import { userService } from '../util/userService';
 import DashboardLayout from '../components/DashboardLayout';
 import RoleBasedAccess from '../components/RoleBasedAccess';
 
@@ -101,7 +100,7 @@ const TicketTable = ({ tickets, onAssign, onStatusUpdate, onUnassign, navigate, 
                                                 </button>
                                                 <button
                                                     onClick={() => onUnassign(ticket.id)}
-                                                    className="btn-warning btn-sm"
+                                                    className="bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-lg px-3 py-1.5 text-sm transition-colors"
                                                 >
                                                     Unassign
                                                 </button>
@@ -128,50 +127,45 @@ const AgentDashboard = () => {
     const [tickets, setTickets] = useState([]);
     const [myTickets, setMyTickets] = useState([]);
     const [unassignedTickets, setUnassignedTickets] = useState([]);
-    const [agents, setAgents] = useState([]);
+    const [otherAssignedTickets, setOtherAssignedTickets] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [myTicketsSearch, setMyTicketsSearch] = useState('');
     const [unassignedSearch, setUnassignedSearch] = useState('');
+    const [otherAssignedSearch, setOtherAssignedSearch] = useState('');
     const { user, loading: authLoading } = useAuth();
     const navigate = useNavigate();
 
-    useEffect(() => {
-        if (!authLoading && user && user.id) {
-            fetchData();
-        }
-    }, [user, authLoading]);
-
-    useEffect(() => {
-        if (user && user.id && tickets.length > 0) {
-            separateTickets();
-        }
-    }, [tickets, user]);
-
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         try {
-            const [ticketsData, usersData] = await Promise.all([
-                ticketService.getAllTickets(),
-                userService.getAllUsers()
-            ]);
+            const ticketsData = await ticketService.getAllTickets();
             setTickets(ticketsData);
-            setAgents(usersData.filter(u => u.role === 'AGENT'));
         } catch (error) {
             setError('Failed to fetch data');
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
-    const separateTickets = () => {
-        if (!user || !user.id) return;
-        
-        const assigned = tickets.filter(ticket => ticket.assignedAgent?.id === user.id);
-        const unassigned = tickets.filter(ticket => !ticket.assignedAgent);
-        
-        setMyTickets(assigned);
-        setUnassignedTickets(unassigned);
-    };
+    useEffect(() => {
+        if (!authLoading && user && user.id) {
+            fetchData();
+        }
+    }, [user, authLoading, fetchData]);
+
+    useEffect(() => {
+        if (user && user.id) {
+            const assigned = tickets.filter(ticket => ticket.assignedAgent?.id === user.id);
+            const unassigned = tickets.filter(ticket => !ticket.assignedAgent);
+            const otherAssigned = tickets.filter(
+                ticket => ticket.assignedAgent && ticket.assignedAgent.id !== user.id
+            );
+
+            setMyTickets(assigned);
+            setUnassignedTickets(unassigned);
+            setOtherAssignedTickets(otherAssigned);
+        }
+    }, [tickets, user]);
 
     const filterMyTickets = (ticketList) => {
         if (!myTicketsSearch) return ticketList;
@@ -186,6 +180,14 @@ const AgentDashboard = () => {
         return ticketList.filter(ticket => 
             ticket.title.toLowerCase().includes(unassignedSearch.toLowerCase()) ||
             ticket.description.toLowerCase().includes(unassignedSearch.toLowerCase())
+        );
+    };
+
+    const filterOtherAssignedTickets = (ticketList) => {
+        if (!otherAssignedSearch) return ticketList;
+        return ticketList.filter(ticket =>
+            ticket.title.toLowerCase().includes(otherAssignedSearch.toLowerCase()) ||
+            ticket.description.toLowerCase().includes(otherAssignedSearch.toLowerCase())
         );
     };
 
@@ -216,21 +218,6 @@ const AgentDashboard = () => {
             setError(''); // Clear any previous errors
         } catch (error) {
             setError('Failed to unassign ticket: ' + (error.message || error));
-        }
-    };
-
-    const getStatusColor = (status) => {
-        switch (status) {
-            case 'New':
-                return 'bg-blue-100 text-blue-800';
-            case 'In Progress':
-                return 'bg-yellow-100 text-yellow-800';
-            case 'Resolved':
-                return 'bg-green-100 text-green-800';
-            case 'Closed':
-                return 'bg-gray-100 text-gray-800';
-            default:
-                return 'bg-gray-100 text-gray-800';
         }
     };
 
@@ -441,6 +428,38 @@ const AgentDashboard = () => {
                         <TicketTable tickets={filterUnassignedTickets(unassignedTickets)} onAssign={handleAssignToMe} onStatusUpdate={handleStatusUpdate} onUnassign={handleUnassign} navigate={navigate} user={user} showAssignButton={true} />
                     )}
                 </div>
+
+                {/* Assigned to Other Agents (Admin overview) */}
+                {user?.role === 'ADMIN' && (
+                    <div className="professional-card overflow-hidden">
+                        <div className="px-6 py-4 border-b border-gray-200 bg-blue-50">
+                            <div className="flex items-center justify-between">
+                                <h3 className="text-lg font-semibold text-gray-900">Assigned to Agents</h3>
+                                <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold">
+                                    {filterOtherAssignedTickets(otherAssignedTickets).length} tickets
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="px-6 py-4 border-b border-gray-200">
+                            <input
+                                type="text"
+                                placeholder="Search agent-assigned tickets..."
+                                className="input-field max-w-md"
+                                value={otherAssignedSearch}
+                                onChange={(e) => setOtherAssignedSearch(e.target.value)}
+                            />
+                        </div>
+
+                        {filterOtherAssignedTickets(otherAssignedTickets).length === 0 ? (
+                            <div className="text-center py-12">
+                                <p className="text-gray-600">No tickets assigned to other agents</p>
+                            </div>
+                        ) : (
+                            <TicketTable tickets={filterOtherAssignedTickets(otherAssignedTickets)} onAssign={handleAssignToMe} onStatusUpdate={handleStatusUpdate} onUnassign={handleUnassign} navigate={navigate} user={user} showAssignButton={false} />
+                        )}
+                    </div>
+                )}
             </div>
         </DashboardLayout>
     );

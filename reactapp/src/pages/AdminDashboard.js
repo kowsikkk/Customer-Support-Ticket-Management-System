@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import { ticketService } from '../util/ticketService';
 import { userService } from '../util/userService';
 import DashboardLayout from '../components/DashboardLayout';
@@ -19,7 +18,6 @@ const AdminDashboard = () => {
     const [recentTickets, setRecentTickets] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const { user } = useAuth();
     const navigate = useNavigate();
 
     useEffect(() => {

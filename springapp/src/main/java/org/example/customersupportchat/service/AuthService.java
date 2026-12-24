@@ -6,10 +6,14 @@ import org.example.customersupportchat.dto.LoginRequest;
 import org.example.customersupportchat.dto.RegisterRequest;
 import org.example.customersupportchat.entity.UsersEntity;
 import org.example.customersupportchat.repository.UsersRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.util.Locale;
 
 @Service
 public class AuthService {
@@ -25,16 +29,33 @@ public class AuthService {
     }
 
     public AuthResponse register(RegisterRequest request) {
-        if (usersRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email already exists");
+        if (request.getName() == null || request.getName().isBlank()) {
+            throw new IllegalArgumentException("Name is required");
+        }
+        if (request.getEmail() == null || request.getEmail().isBlank()) {
+            throw new IllegalArgumentException("Email is required");
+        }
+        if (request.getPassword() == null || request.getPassword().length() < 6) {
+            throw new IllegalArgumentException("Password must be at least 6 characters long");
+        }
+
+        if (request.getRole() != null && !request.getRole().isBlank()
+                && !"CUSTOMER".equalsIgnoreCase(request.getRole().trim())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Public registration is only allowed for CUSTOMER accounts");
+        }
+
+        String normalizedEmail = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        if (usersRepository.existsByEmail(normalizedEmail)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
         }
 
         UsersEntity user = new UsersEntity();
-        user.setEmail(request.getEmail());
+        user.setEmail(normalizedEmail);
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
-        user.setName(request.getName());
-        String role = request.getRole() != null ? request.getRole().toUpperCase() : "CUSTOMER";
-        user.setRole(UsersEntity.Role.valueOf(role));
+        user.setName(request.getName().trim());
+        user.setRole(UsersEntity.Role.CUSTOMER);
         user.setCreatedAt(LocalDateTime.now());
 
         usersRepository.save(user);
@@ -49,11 +70,17 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
-        UsersEntity user = usersRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("Invalid credentials"));
+        if (request.getEmail() == null || request.getEmail().isBlank()
+                || request.getPassword() == null || request.getPassword().isEmpty()) {
+            throw new BadCredentialsException("Invalid credentials");
+        }
+
+        String normalizedEmail = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        UsersEntity user = usersRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new BadCredentialsException("Invalid credentials"));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
-            throw new RuntimeException("Invalid credentials");
+            throw new BadCredentialsException("Invalid credentials");
         }
 
         String token = jwtUtil.generateToken(user.getEmail(), user.getRole().name());

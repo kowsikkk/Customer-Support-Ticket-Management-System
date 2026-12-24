@@ -29,7 +29,7 @@ public class PriorityController {
     }
 
     @PutMapping("/updatePrioritydata/{id}")
-    public String UpdatePriorityData(@PathVariable Long id,@RequestBody PriorityEntity data) {
-        return service.updatePriorityData(id,data);
+    public PriorityEntity UpdatePriorityData(@PathVariable Long id, @RequestBody PriorityEntity data) {
+        return service.updatePriorityData(id, data);
     }
 }

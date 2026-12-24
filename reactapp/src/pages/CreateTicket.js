@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ticketService } from '../util/ticketService';
 import { configService } from '../util/configService';
@@ -22,9 +22,15 @@ const CreateTicket = () => {
     const navigate = useNavigate();
 
     useEffect(() => {
-        // Check if user is customer, if not redirect
+        // Check if user is customer, if not redirect to their dashboard
         if (user && user.role !== 'CUSTOMER') {
-            navigate('/dashboard');
+            if (user.role === 'ADMIN') {
+                navigate('/admin-dashboard');
+            } else if (user.role === 'AGENT') {
+                navigate('/agent-dashboard');
+            } else {
+                navigate('/');
+            }
             return;
         }
         fetchConfigData();
@@ -257,7 +263,7 @@ const CreateTicket = () => {
 
                             <div className="flex flex-col sm:flex-row justify-between items-center space-y-4 sm:space-y-0 sm:space-x-4 pt-8 border-t-2 border-gray-100">
                                 <div className="text-sm text-gray-600">
-                                    <span className="font-medium">Need help?</span> Check our <a href="/knowledge-base" className="text-primary-600 font-medium">Knowledge Base</a> first
+                                    <span className="font-medium">Need help?</span> Check our <Link to="/knowledge-base" className="text-primary-600 font-medium">Knowledge Base</Link> first
                                 </div>
                                 <div className="flex space-x-4">
                                     <button

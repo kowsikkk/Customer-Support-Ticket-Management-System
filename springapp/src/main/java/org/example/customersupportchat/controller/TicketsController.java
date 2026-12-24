@@ -13,7 +13,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/tickets")
-@CrossOrigin(origins = "http://localhost:3000")
 public class TicketsController {
     @Autowired
     TicketsService service;
@@ -85,30 +84,10 @@ public class TicketsController {
     }
 
     @PostMapping("/{id}/responses")
-    public ResponseEntity<?> addResponse(@PathVariable Long id, @RequestBody Map<String, String> responseData, Authentication auth) {
-        try {
-            String userEmail = auth.getName();
-            String responseText = responseData.get("responseText");
-            
-            System.out.println("Adding response for ticket ID: " + id);
-            System.out.println("User email: " + userEmail);
-            System.out.println("Response text: " + responseText);
-            
-            if (responseText == null || responseText.trim().isEmpty()) {
-                return ResponseEntity.badRequest().body("Response text cannot be empty");
-            }
-            
-            ResponsesEntity response = service.addResponse(id, responseText, userEmail);
-            System.out.println("Response saved successfully with ID: " + response.getId());
-            return ResponseEntity.ok(response);
-        } catch (RuntimeException e) {
-            System.err.println("Runtime error: " + e.getMessage());
-            e.printStackTrace();
-            return ResponseEntity.status(400).body(e.getMessage());
-        } catch (Exception e) {
-            System.err.println("Unexpected error: " + e.getMessage());
-            e.printStackTrace();
-            return ResponseEntity.status(500).body("Internal server error: " + e.getMessage());
-        }
+    public ResponseEntity<ResponsesEntity> addResponse(@PathVariable Long id, @RequestBody Map<String, String> responseData, Authentication auth) {
+        String userEmail = auth.getName();
+        String responseText = responseData.get("responseText");
+        ResponsesEntity response = service.addResponse(id, responseText, userEmail);
+        return ResponseEntity.ok(response);
     }
 }

@@ -12,7 +12,7 @@ export const kbService = {
 
     getArticleById: async (id) => {
         try {
-            const response = await api.get(`/api/kb/articles/${id}`);
+            const response = await api.get(`/api/kbArticles/${id}`);
             return response.data;
         } catch (error) {
             throw error.response?.data || error.message;

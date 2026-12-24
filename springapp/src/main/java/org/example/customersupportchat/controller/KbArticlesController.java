@@ -18,6 +18,11 @@ public class KbArticlesController {
         return service.fetchKbArticlesDetails();
     }
 
+    @GetMapping("/{id}")
+    public KbArticlesEntity fetchKbArticleById(@PathVariable Long id) {
+        return service.fetchKbArticleById(id);
+    }
+
     @PostMapping("/insertKbArticlesdata")
     public KbArticlesEntity insertKbArticlesData(@RequestBody KbArticlesEntity data) {
         return service.insertKbArticlesData(data);
@@ -29,7 +34,7 @@ public class KbArticlesController {
     }
 
     @PutMapping("/updateKbArticlesdata/{id}")
-    public String UpdateKbArticlesData(@PathVariable Long id,@RequestBody KbArticlesEntity data) {
-        return service.updateKbArticlesData(id,data);
+    public KbArticlesEntity UpdateKbArticlesData(@PathVariable Long id, @RequestBody KbArticlesEntity data) {
+        return service.updateKbArticlesData(id, data);
     }
 }

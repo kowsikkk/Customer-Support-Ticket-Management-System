@@ -21,13 +21,22 @@ public class UsersController {
         return service.fetchUsersDetails();
     }
 
+    @GetMapping("/{id}")
+    public UsersEntity fetchUserById(@PathVariable Long id) {
+        return service.fetchUserById(id);
+    }
+
     @PostMapping("/insertUsersdata")
     public UsersEntity insertUsersData(@RequestBody Map<String, Object> userData) {
         UsersEntity user = new UsersEntity();
         user.setName((String) userData.get("name"));
         user.setEmail((String) userData.get("email"));
         user.setPasswordHash((String) userData.get("password"));
-        user.setRole(UsersEntity.Role.valueOf((String) userData.get("role")));
+        String roleStr = (String) userData.get("role");
+        if (roleStr == null || roleStr.isBlank()) {
+            throw new IllegalArgumentException("Role is required");
+        }
+        user.setRole(UsersEntity.Role.valueOf(roleStr.trim().toUpperCase()));
         user.setCreatedAt(LocalDateTime.now());
         return service.insertUsersData(user);
     }
@@ -43,12 +52,16 @@ public class UsersController {
         user.setId(id);
         user.setName((String) userData.get("name"));
         user.setEmail((String) userData.get("email"));
-        user.setRole(UsersEntity.Role.valueOf((String) userData.get("role")));
+        String roleStr = (String) userData.get("role");
+        if (roleStr == null || roleStr.isBlank()) {
+            throw new IllegalArgumentException("Role is required");
+        }
+        user.setRole(UsersEntity.Role.valueOf(roleStr.trim().toUpperCase()));
 
         if (userData.get("password") != null && !userData.get("password").toString().isEmpty()) {
             user.setPasswordHash((String) userData.get("password"));
         }
-        
+
         return service.updateUsersData(id, user);
     }
 }

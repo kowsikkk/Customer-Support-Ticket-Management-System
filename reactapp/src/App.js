@@ -31,7 +31,7 @@ const App = () => {
                     <Route
                         path="/agent-dashboard"
                         element={
-                            <ProtectedRoute allowedRoles={['AGENT']}>
+                            <ProtectedRoute allowedRoles={['AGENT', 'ADMIN']}>
                                 <AgentDashboard />
                             </ProtectedRoute>
                         }

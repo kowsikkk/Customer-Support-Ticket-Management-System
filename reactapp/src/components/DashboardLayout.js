@@ -31,6 +31,7 @@ const DashboardLayout = ({ children }) => {
         } else if (user?.role === 'ADMIN') {
             return [
                 { to: '/admin-dashboard', label: '🔧 Admin Dashboard', roles: ['ADMIN'] },
+                { to: '/agent-dashboard', label: '🎫 All Tickets', roles: ['ADMIN'] },
                 { to: '/user-management', label: '👥 Users', roles: ['ADMIN'] },
                 ...baseLinks
             ];

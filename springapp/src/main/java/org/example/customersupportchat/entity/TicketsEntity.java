@@ -43,27 +43,43 @@ public class TicketsEntity {
     private Status status = Status.New;
 
     @CreationTimestamp
-    @Column(nullable = false, updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @Column(name = "resolved_at")
+    private LocalDateTime resolvedAt;
 
     @Transient
     private List<ResponsesEntity> responses;
 
     public enum Status {
-        New("New"), 
-        InProgress("In Progress"), 
-        Resolved("Resolved"), 
+        New("New"),
+        InProgress("In Progress"),
+        Resolved("Resolved"),
         Closed("Closed");
-        
+
         private final String value;
-        
+
         Status(String value) {
             this.value = value;
         }
-        
+
         @JsonValue
         public String getValue() {
             return value;
+        }
+
+        public static Status fromString(String statusStr) {
+            if (statusStr == null || statusStr.isBlank()) {
+                throw new IllegalArgumentException("Status cannot be empty");
+            }
+            return switch (statusStr.trim()) {
+                case "New" -> New;
+                case "In Progress", "InProgress" -> InProgress;
+                case "Resolved" -> Resolved;
+                case "Closed" -> Closed;
+                default -> throw new IllegalArgumentException("Invalid status: " + statusStr);
+            };
         }
     }
 }

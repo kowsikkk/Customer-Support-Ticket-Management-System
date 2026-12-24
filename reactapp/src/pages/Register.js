@@ -7,8 +7,7 @@ const Register = () => {
         name: '',
         email: '',
         password: '',
-        confirmPassword: '',
-        role: 'CUSTOMER'
+        confirmPassword: ''
     });
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
@@ -39,23 +38,9 @@ const Register = () => {
         setLoading(true);
 
         try {
-        await register(formData.name, formData.email, formData.password, formData.role);
+        await register(formData.name, formData.email, formData.password, 'CUSTOMER');
 
-        const user = JSON.parse(localStorage.getItem('user'));
-        console.log('Registered user:', user);
-        switch (user.role) {
-            case 'CUSTOMER':
-                navigate('/customer-dashboard');
-                break;
-            case 'AGENT':
-                navigate('/agent-dashboard');
-                break;
-            case 'ADMIN':
-                navigate('/admin-dashboard');
-                break;
-            default:
-                navigate('/customer-dashboard');
-        }
+        navigate('/customer-dashboard');
         } catch (error) {
             setError(error.message || 'Registration failed. Please try again.');
         } finally {
@@ -153,23 +138,6 @@ const Register = () => {
                                 value={formData.confirmPassword}
                                 onChange={handleChange}
                             />
-                        </div>
-                        
-                        <div>
-                            <label htmlFor="role" className="block text-sm font-semibold text-gray-700 mb-2">
-                                Account Type
-                            </label>
-                            <select
-                                id="role"
-                                name="role"
-                                value={formData.role}
-                                onChange={handleChange}
-                                className="select-field"
-                            >
-                                <option value="CUSTOMER">Customer</option>
-                                <option value="AGENT">Agent</option>
-                                <option value="ADMIN">Admin</option>
-                            </select>
                         </div>
                     </div>
 

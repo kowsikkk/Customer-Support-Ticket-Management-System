@@ -1,6 +1,7 @@
 package org.example.customersupportchat.entity;
 
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -18,7 +19,8 @@ public class UsersEntity {
     @Column(nullable = false, unique = true, length = 255)
     private String email;
 
-    @Column(nullable = false, length = 255)
+    @JsonIgnore
+    @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)
@@ -28,6 +30,7 @@ public class UsersEntity {
     @Column(length = 255)
     private String name;
 
+    @Column(name = "created_at")
     private LocalDateTime createdAt;
 
     public enum Role {

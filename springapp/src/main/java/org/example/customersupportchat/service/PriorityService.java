@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
 @Service
 public class PriorityService {
@@ -17,24 +18,28 @@ public class PriorityService {
     }
 
     public PriorityEntity insertPriorityData(PriorityEntity data) {
+        if (data.getName() == null || data.getName().isBlank()) {
+            throw new IllegalArgumentException("Priority name is required");
+        }
+        data.setName(data.getName().trim());
         return priorityRepository.save(data);
     }
 
     public String deletePriorityData(Long id) {
-        if(priorityRepository.existsById(id))
-        {
-            priorityRepository.deleteById(id);
-            return "Row will Deleted";
+        if (!priorityRepository.existsById(id)) {
+            throw new NoSuchElementException("Priority not found");
         }
-        return "id is not exist";
+        priorityRepository.deleteById(id);
+        return "Priority deleted successfully";
     }
 
-    public String updatePriorityData(Long id, PriorityEntity data) {
-        if(priorityRepository.existsById(id))
-        {
-            priorityRepository.save(data);
-            return "Row will Updated";
+    public PriorityEntity updatePriorityData(Long id, PriorityEntity data) {
+        PriorityEntity existing = priorityRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Priority not found"));
+        if (data.getName() == null || data.getName().isBlank()) {
+            throw new IllegalArgumentException("Priority name is required");
         }
-        return "id is not exist";
+        existing.setName(data.getName().trim());
+        return priorityRepository.save(existing);
     }
 }

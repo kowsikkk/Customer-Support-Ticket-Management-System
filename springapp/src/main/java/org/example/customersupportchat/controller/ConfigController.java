@@ -12,7 +12,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/config")
-@CrossOrigin(origins = "http://localhost:3000")
 public class ConfigController {
 
     @Autowired
@@ -26,8 +25,18 @@ public class ConfigController {
         return ResponseEntity.ok(categoryService.fetchKbCategoryDetails());
     }
 
+    @PostMapping("/categories")
+    public ResponseEntity<CategoryEntity> createCategory(@RequestBody CategoryEntity category) {
+        return ResponseEntity.ok(categoryService.insertKbCategoryData(category));
+    }
+
     @GetMapping("/priorities")
     public ResponseEntity<List<PriorityEntity>> getAllPriorities() {
         return ResponseEntity.ok(priorityService.fetchPriorityDetails());
+    }
+
+    @PostMapping("/priorities")
+    public ResponseEntity<PriorityEntity> createPriority(@RequestBody PriorityEntity priority) {
+        return ResponseEntity.ok(priorityService.insertPriorityData(priority));
     }
 }
