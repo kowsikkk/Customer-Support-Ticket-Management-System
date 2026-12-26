@@ -1,4 +1,5 @@
 import api from './api';
+import { normalizeApiError } from './errorMessages';
 
 export const kbService = {
     getAllArticles: async () => {
@@ -6,7 +7,7 @@ export const kbService = {
             const response = await api.get('/api/kbArticles/fetchKbArticlesdetails');
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to load knowledge base articles.');
         }
     },
 
@@ -15,7 +16,7 @@ export const kbService = {
             const response = await api.get(`/api/kbArticles/${id}`);
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to load article.');
         }
     },
 
@@ -24,7 +25,7 @@ export const kbService = {
             const response = await api.post('/api/kbArticles/insertKbArticlesdata', articleData);
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to create article.');
         }
     },
 
@@ -33,7 +34,7 @@ export const kbService = {
             const response = await api.put(`/api/kbArticles/updateKbArticlesdata/${id}`, articleData);
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to update article.');
         }
     },
 
@@ -42,7 +43,7 @@ export const kbService = {
             const response = await api.delete(`/api/kbArticles/deleteKbArticlesdata/${id}`);
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to delete article.');
         }
-    }
+    },
 };

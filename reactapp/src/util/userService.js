@@ -1,4 +1,5 @@
 import api from './api';
+import { normalizeApiError } from './errorMessages';
 
 export const userService = {
     getAllUsers: async () => {
@@ -6,7 +7,7 @@ export const userService = {
             const response = await api.get('/api/users/fetchUsersdetails');
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to fetch users.');
         }
     },
 
@@ -15,7 +16,7 @@ export const userService = {
             const response = await api.get(`/api/users/${id}`);
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to fetch user.');
         }
     },
 
@@ -24,7 +25,7 @@ export const userService = {
             const response = await api.put(`/api/users/updateUsersdata/${id}`, userData);
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to update user.');
         }
     },
 
@@ -33,7 +34,7 @@ export const userService = {
             const response = await api.delete(`/api/users/deleteUsersdata/${id}`);
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to delete user.');
         }
     },
 
@@ -42,7 +43,7 @@ export const userService = {
             const response = await api.post('/api/users/insertUsersdata', userData);
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to create user.');
         }
-    }
+    },
 };

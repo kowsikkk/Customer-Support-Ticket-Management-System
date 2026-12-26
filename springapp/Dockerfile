@@ -23,4 +23,7 @@ USER appuser
 # Render injects PORT; Spring Boot reads server.port=${PORT:8080}
 EXPOSE 8080
 
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+# Safe container-aware JVM memory and startup flags for Render Free (512MB RAM, overridable via JAVA_OPTS)
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=60.0 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Djava.security.egd=file:/dev/./urandom"
+
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

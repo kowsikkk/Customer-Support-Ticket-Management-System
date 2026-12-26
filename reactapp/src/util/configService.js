@@ -1,4 +1,5 @@
 import api from './api';
+import { normalizeApiError } from './errorMessages';
 
 export const configService = {
     getCategories: async () => {
@@ -6,7 +7,7 @@ export const configService = {
             const response = await api.get('/api/config/categories');
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to fetch categories.');
         }
     },
 
@@ -15,7 +16,7 @@ export const configService = {
             const response = await api.get('/api/config/priorities');
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to fetch priorities.');
         }
     },
 
@@ -24,7 +25,7 @@ export const configService = {
             const response = await api.post('/api/config/categories', categoryData);
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to create category.');
         }
     },
 
@@ -33,7 +34,7 @@ export const configService = {
             const response = await api.post('/api/config/priorities', priorityData);
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to create priority.');
         }
-    }
+    },
 };

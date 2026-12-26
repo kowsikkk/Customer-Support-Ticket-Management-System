@@ -64,12 +64,10 @@ button:hover {
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
-/* Improve form styling */
+/* Preserve compact form styling without overriding Tailwind padding/margins */
 form {
   background: white;
-  padding: 2rem;
   border-radius: 0.5rem;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
 }
 
 /* Center loading spinners */
@@ -101,13 +99,11 @@ a:hover {
 
 /* Style input fields for better UX */
 input, select, textarea {
-  border: 1px solid #d1d5db; /* Tailwind gray-
-300 */
+  border: 1px solid #d1d5db; /* Tailwind gray-300 */
   padding: 0.5rem;
   border-radius: 0.375rem; /* Tailwind rounded-md */
   width: 100%;
   box-sizing: border-box;
-  margin-bottom: 1rem;
 }
 
 input:focus, select:focus, textarea:focus {
@@ -133,9 +129,6 @@ input:focus, select:focus, textarea:focus {
 /* Responsive adjustments */
 @media (max-width: 600px) {
   .App-header {
-    padding: 1rem;
-  }
-  form {
     padding: 1rem;
   }
 }

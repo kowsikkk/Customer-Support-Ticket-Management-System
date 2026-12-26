@@ -1,4 +1,5 @@
 import api from './api';
+import { normalizeApiError } from './errorMessages';
 
 export const ticketService = {
     getAllTickets: async () => {
@@ -6,7 +7,7 @@ export const ticketService = {
             const response = await api.get('/api/tickets/fetchTicketsdetails');
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to fetch tickets.');
         }
     },
 
@@ -15,7 +16,7 @@ export const ticketService = {
             const response = await api.get(`/api/tickets/${id}`);
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to fetch ticket details.');
         }
     },
 
@@ -24,7 +25,7 @@ export const ticketService = {
             const response = await api.post('/api/tickets', ticketData);
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to create ticket.');
         }
     },
 
@@ -33,7 +34,7 @@ export const ticketService = {
             const response = await api.put(`/api/tickets/${id}`, ticketData);
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to update ticket.');
         }
     },
 
@@ -42,7 +43,7 @@ export const ticketService = {
             const response = await api.delete(`/api/tickets/${id}`);
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to delete ticket.');
         }
     },
 
@@ -51,7 +52,7 @@ export const ticketService = {
             const response = await api.get('/api/tickets/my');
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to fetch your tickets.');
         }
     },
 
@@ -60,7 +61,7 @@ export const ticketService = {
             const response = await api.put(`/api/tickets/${id}/assign`, assignData);
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to assign ticket.');
         }
     },
 
@@ -69,7 +70,7 @@ export const ticketService = {
             const response = await api.put(`/api/tickets/${id}/status`, statusData);
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to update ticket status.');
         }
     },
 
@@ -78,7 +79,7 @@ export const ticketService = {
             const response = await api.post(`/api/tickets/${id}/responses`, responseData);
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to add response.');
         }
     },
 
@@ -87,7 +88,7 @@ export const ticketService = {
             const response = await api.put(`/api/tickets/updateTicketAssign/${id}/unassign`);
             return response.data;
         } catch (error) {
-            throw error.response?.data || error.message;
+            throw normalizeApiError(error, 'Failed to unassign ticket.');
         }
-    }
+    },
 };

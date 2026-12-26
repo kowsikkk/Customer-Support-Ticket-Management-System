@@ -1,36 +1,50 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useBackendReadiness } from '../context/BackendReadinessContext';
 import { kbService } from '../util/kbService';
+import { getErrorMessage } from '../util/errorMessages';
 import DashboardLayout from '../components/DashboardLayout';
+import BackendWaitState from '../components/BackendWaitState';
 
 const KnowledgeBase = () => {
     const [articles, setArticles] = useState([]);
     const [filteredArticles, setFilteredArticles] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [hasLoaded, setHasLoaded] = useState(false);
     const [error, setError] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedArticle, setSelectedArticle] = useState(null);
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [newArticle, setNewArticle] = useState({ title: '', content: '' });
     const [creating, setCreating] = useState(false);
+    const fetchingRef = useRef(false);
+    const creatingRef = useRef(false);
     const { user } = useAuth();
+    const { isReady } = useBackendReadiness();
 
     const fetchArticles = useCallback(async () => {
+        if (!isReady || fetchingRef.current) return;
+        fetchingRef.current = true;
+        setLoading(true);
+        setError('');
         try {
             const data = await kbService.getAllArticles();
             setArticles(data);
-        } catch (error) {
-            setError('Failed to load knowledge base articles. Please try again later.');
-        }
-        finally {
+            setHasLoaded(true);
+        } catch (err) {
+            setError(getErrorMessage(err, 'Failed to load knowledge base articles. Please try again later.'));
+        } finally {
             setLoading(false);
+            fetchingRef.current = false;
         }
-    }, []);
+    }, [isReady]);
 
     useEffect(() => {
-        fetchArticles();
-    }, [fetchArticles]);
+        if (isReady) {
+            fetchArticles();
+        }
+    }, [isReady, fetchArticles]);
 
     useEffect(() => {
         if (!searchTerm) {
@@ -54,22 +68,25 @@ const KnowledgeBase = () => {
 
     const handleCreateArticle = async (e) => {
         e.preventDefault();
+        if (!isReady || creatingRef.current) return;
         if (!newArticle.title.trim() || !newArticle.content.trim()) {
             setError('Please fill in all fields');
             return;
         }
 
+        creatingRef.current = true;
         setCreating(true);
+        setError('');
         try {
             await kbService.createArticle(newArticle);
             setShowCreateModal(false);
             setNewArticle({ title: '', content: '' });
-            setError('');
-            fetchArticles(); // Refresh the articles list
-        } catch (error) {
-            setError('Failed to create article. Please try again.');
+            await fetchArticles();
+        } catch (err) {
+            setError(getErrorMessage(err, 'Failed to create article. Please try again.'));
         } finally {
             setCreating(false);
+            creatingRef.current = false;
         }
     };
 
@@ -91,7 +108,7 @@ const KnowledgeBase = () => {
                     <div className="relative">
                         <input
                             id="search"
-                            className="input-field pl-12 text-lg py-4"
+                            className="input-field pr-10 text-base sm:text-lg py-3 sm:py-4"
                             placeholder="Search for articles, topics, or keywords..."
                             type="search"
                             value={searchTerm}
@@ -232,7 +249,59 @@ const KnowledgeBase = () => {
         </div>
     );
 
-    if (loading) {
+    const renderHeader = () => (
+        <div className="professional-card p-5 sm:p-8">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex items-start sm:items-center space-x-3 sm:space-x-4 min-w-0">
+                    <div className="h-11 w-11 sm:h-12 sm:w-12 bg-gradient-to-r from-emerald-600 to-blue-600 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <svg className="h-6 w-6 sm:h-7 sm:w-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                        </svg>
+                    </div>
+                    <div className="min-w-0">
+                        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 break-words text-left m-0">
+                            {selectedArticle ? selectedArticle.title : 'Knowledge Base'}
+                        </h1>
+                        <p className="text-gray-600 mt-1 text-sm sm:text-base text-left m-0">
+                            {selectedArticle ? 'Detailed article information' : 'Find answers to common questions and get help instantly'}
+                        </p>
+                        {!selectedArticle && hasLoaded && (
+                            <div className="flex items-center space-x-2 mt-2">
+                                <span className="bg-emerald-100 text-emerald-800 px-2 py-1 rounded-full text-xs font-semibold">
+                                    {filteredArticles.length} articles available
+                                </span>
+                            </div>
+                        )}
+                    </div>
+                </div>
+                {user?.role === 'ADMIN' && !selectedArticle && (
+                    <button
+                        onClick={() => setShowCreateModal(true)}
+                        disabled={!isReady || creating}
+                        className="w-full sm:w-auto btn-primary flex items-center justify-center space-x-2 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+                    >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                        </svg>
+                        <span>{!isReady ? 'Starting server...' : 'Add New Article'}</span>
+                    </button>
+                )}
+            </div>
+        </div>
+    );
+
+    if (!isReady && !hasLoaded) {
+        return (
+            <DashboardLayout>
+                <div className="space-y-6">
+                    {renderHeader()}
+                    <BackendWaitState resourceLabel="knowledge base articles" />
+                </div>
+            </DashboardLayout>
+        );
+    }
+
+    if (loading && !hasLoaded) {
         return (
             <DashboardLayout>
                 <div className="flex items-center justify-center py-12">
@@ -246,57 +315,29 @@ const KnowledgeBase = () => {
     return (
         <DashboardLayout>
             <div className="space-y-6">
-                {/* Header */}
-                <div className="professional-card p-8">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between space-y-4 sm:space-y-0">
-                        <div className="flex items-center space-x-4">
-                            <div className="h-12 w-12 bg-gradient-to-r from-emerald-600 to-blue-600 rounded-xl flex items-center justify-center">
-                                <svg className="h-7 w-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                                </svg>
-                            </div>
-                            <div>
-                                <h1 className="text-3xl font-bold text-gray-900">
-                                    {selectedArticle ? selectedArticle.title : 'Knowledge Base'}
-                                </h1>
-                                <p className="text-gray-600 mt-1">
-                                    {selectedArticle ? 'Detailed article information' : `Find answers to common questions and get help instantly`}
-                                </p>
-                                {!selectedArticle && (
-                                    <div className="flex items-center space-x-2 mt-2">
-                                        <span className="bg-emerald-100 text-emerald-800 px-2 py-1 rounded-full text-xs font-semibold">
-                                            {filteredArticles.length} articles available
-                                        </span>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                        {user?.role === 'ADMIN' && !selectedArticle && (
-                            <button 
-                                onClick={() => setShowCreateModal(true)}
-                                className="btn-primary flex items-center space-x-2"
-                            >
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                                </svg>
-                                <span>Add New Article</span>
-                            </button>
-                        )}
-                    </div>
-                </div>
+                {renderHeader()}
 
                 {/* Error Message */}
                 {error && (
-                    <div className="bg-yellow-50 border border-yellow-200 text-yellow-700 px-4 py-3 rounded-md flex items-center">
-                        <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                        </svg>
-                        {error}
+                    <div className="bg-yellow-50 border border-yellow-200 text-yellow-700 px-4 py-3 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center">
+                            <svg className="w-5 h-5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                            </svg>
+                            <span>{error}</span>
+                        </div>
+                        {isReady && (
+                            <button type="button" onClick={fetchArticles} className="btn-secondary btn-sm flex-shrink-0">
+                                Retry
+                            </button>
+                        )}
                     </div>
                 )}
 
+                {!hasLoaded && !error && <BackendWaitState resourceLabel="knowledge base articles" />}
+
                 {/* Content */}
-                {selectedArticle ? renderArticleDetail() : renderArticleList()}
+                {hasLoaded && (selectedArticle ? renderArticleDetail() : renderArticleList())}
 
                 {/* Create Article Modal */}
                 {showCreateModal && (
@@ -345,10 +386,10 @@ const KnowledgeBase = () => {
                                     </button>
                                     <button
                                         type="submit"
-                                        className="btn-primary"
-                                        disabled={creating}
+                                        className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                                        disabled={!isReady || creating}
                                     >
-                                        {creating ? 'Creating...' : 'Create Article'}
+                                        {!isReady ? 'Starting server...' : creating ? 'Creating...' : 'Create Article'}
                                     </button>
                                 </div>
                             </form>
