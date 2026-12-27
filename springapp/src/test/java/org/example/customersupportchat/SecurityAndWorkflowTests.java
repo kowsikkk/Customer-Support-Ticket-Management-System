@@ -444,15 +444,28 @@ class SecurityAndWorkflowTests {
 
     @Test
     void corsAllowsConfiguredOriginOnly() throws Exception {
-        mockMvc.perform(options("/auth/login")
-                        .header("Origin", "https://app.example.test")
-                        .header("Access-Control-Request-Method", "POST"))
-                .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", "https://app.example.test"));
+        for (String origin : new String[]{
+                "https://customer-support-kk.vercel.app",
+                "http://localhost:3000",
+                "http://127.0.0.1:3000"
+        }) {
+            mockMvc.perform(options("/auth/login")
+                            .header("Origin", origin)
+                            .header("Access-Control-Request-Method", "POST"))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Access-Control-Allow-Origin", origin))
+                    .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+        }
 
-        mockMvc.perform(options("/auth/login")
-                        .header("Origin", "https://evil.example.test")
-                        .header("Access-Control-Request-Method", "POST"))
-                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+        for (String untrustedOrigin : new String[]{
+                "https://customer-support-frontend-psi.vercel.app",
+                "https://evil.example.test"
+        }) {
+            mockMvc.perform(options("/auth/login")
+                            .header("Origin", untrustedOrigin)
+                            .header("Access-Control-Request-Method", "POST"))
+                    .andExpect(status().isForbidden())
+                    .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+        }
     }
 }

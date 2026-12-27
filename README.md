@@ -68,7 +68,7 @@ Copy placeholders from `springapp/.env.example` and configure them in your shell
 | `DB_USERNAME` | Yes | Least-privilege runtime DB username |
 | `DB_PASSWORD` | Yes | Runtime DB password |
 | `JWT_SECRET` | Yes | Strong random secret (at least 32 bytes / 256 bits for HS256) |
-| `FRONTEND_URL` | Yes (prod) | Explicit frontend origin URL (comma-separated if multiple; wildcards rejected) |
+| `FRONTEND_URL` | No (defaults provided) | Comma-separated explicit frontend origins (whitespace and trailing slashes normalized; wildcards rejected). Defaults to `https://customer-support-kk.vercel.app,http://localhost:3000,http://127.0.0.1:3000`. |
 | `PORT` | No | Server port (defaults to `8080`) |
 | `INITIAL_ADMIN_EMAIL` | Optional | One-time idempotent initial Admin email |
 | `INITIAL_ADMIN_PASSWORD` | Optional | One-time initial Admin password (min 8 chars; remove after first login) |
@@ -79,7 +79,7 @@ Copy placeholders from `reactapp/.env.example` and configure them in Vercel:
 
 | Variable | Description |
 |----------|-------------|
-| `REACT_APP_API_URL` | Deployed backend base URL (defaults to `http://localhost:8080` locally) |
+| `REACT_APP_API_URL` | Deployed backend base URL (production: `https://customer-support-backend-yjmo.onrender.com`; defaults to `http://localhost:8080` locally) |
 
 ### Backend Setup (Local)
 1. Navigate to the `springapp` directory:
@@ -146,14 +146,18 @@ No default user accounts or hardcoded passwords exist in the repository.
 
 ## Cloud Deployment
 
-- **Frontend (Vercel Hobby):** Set Root Directory to `reactapp`, add `REACT_APP_API_URL`, and deploy. `reactapp/vercel.json` handles React Router SPA rewrites.
-- **Backend (Render Free Docker):** Set Root Directory to `springapp`, configure Docker runtime (`springapp/Dockerfile` builds with Java 17 and runs as non-root user), set Health Check Path to `/health`, and configure `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, and `FRONTEND_URL`.
+- **Frontend (Vercel Hobby):** Production URL: `https://customer-support-kk.vercel.app`. Set Root Directory to `reactapp`, set `REACT_APP_API_URL=https://customer-support-backend-yjmo.onrender.com`, and deploy. `reactapp/vercel.json` handles React Router SPA rewrites.
+- **Backend (Render Free Docker):** Production URL: `https://customer-support-backend-yjmo.onrender.com`. Set Root Directory to `springapp`, configure Docker runtime (`springapp/Dockerfile` builds with Java 17 and runs as non-root user), set Health Check Path to `/health` (readiness probe at `/health/ready`), and configure `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, and optionally `FRONTEND_URL`.
+- **CORS Policy:** Centralized in `SecurityConfig.java` with no controller-level `@CrossOrigin` annotations. Default allowed origins are `https://customer-support-kk.vercel.app`, `http://localhost:3000`, and `http://127.0.0.1:3000`. Overriding `FRONTEND_URL` normalizes whitespace and trailing slashes, deduplicates entries, and rejects empty or wildcard (`*`) origins; untrusted browser origins are rejected.
+- **Root Path Behavior:** `GET /` on the backend returns `404 Not Found` without weakening authentication or authorization rules.
 - **Database (TiDB Cloud Starter):** Create `ADP_Project`, run migrations from `springapp/db/migrations/` with an admin account, then run the backend with a least-privilege runtime account over TLS.
 
 ## API Endpoints
 
 ### Health
-- `GET /health` - Lightweight public health check (`{"status":"UP"}`)
+- `GET /health` - Lightweight public liveness check (`{"status":"UP"}`)
+- `GET /health/ready` - Public database readiness check (`200 UP` or `503 DOWN`)
+- `GET /` - Returns `404 Not Found` (no landing page exposed on backend)
 
 ### Authentication
 - `POST /auth/login` - User login

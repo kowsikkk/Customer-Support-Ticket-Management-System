@@ -254,25 +254,36 @@ class HealthAndReadinessTests {
 
     @Test
     void corsAllowsConfiguredOriginOnHealthAndReadinessEndpoints() throws Exception {
-        mockMvc.perform(get("/health")
-                        .header("Origin", "https://app.example.test"))
-                .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", "https://app.example.test"));
+        for (String origin : new String[]{
+                "https://customer-support-kk.vercel.app",
+                "http://localhost:3000",
+                "http://127.0.0.1:3000"
+        }) {
+            mockMvc.perform(get("/health")
+                            .header("Origin", origin))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Access-Control-Allow-Origin", origin));
 
-        mockMvc.perform(get("/health/ready")
-                        .header("Origin", "https://app.example.test"))
-                .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", "https://app.example.test"));
+            mockMvc.perform(get("/health/ready")
+                            .header("Origin", origin))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Access-Control-Allow-Origin", origin));
 
-        mockMvc.perform(options("/health/ready")
-                        .header("Origin", "https://app.example.test")
-                        .header("Access-Control-Request-Method", "GET"))
-                .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", "https://app.example.test"));
+            mockMvc.perform(options("/health/ready")
+                            .header("Origin", origin)
+                            .header("Access-Control-Request-Method", "GET"))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Access-Control-Allow-Origin", origin));
+        }
 
-        mockMvc.perform(get("/health/ready")
-                        .header("Origin", "https://evil.example.test"))
-                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+        for (String untrustedOrigin : new String[]{
+                "https://customer-support-frontend-psi.vercel.app",
+                "https://evil.example.test"
+        }) {
+            mockMvc.perform(get("/health/ready")
+                            .header("Origin", untrustedOrigin))
+                    .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+        }
     }
 
     @Test

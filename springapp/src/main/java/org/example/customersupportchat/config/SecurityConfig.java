@@ -26,6 +26,9 @@ import java.util.stream.Collectors;
 @Configuration
 public class SecurityConfig {
 
+    public static final String DEFAULT_ALLOWED_ORIGINS =
+            "https://customer-support-kk.vercel.app,http://localhost:3000,http://127.0.0.1:3000";
+
     private final JwtAuthFilter jwtAuthFilter;
     private final UsersService userDetailsService;
     private final String allowedOrigins;
@@ -33,7 +36,7 @@ public class SecurityConfig {
     public SecurityConfig(
             JwtAuthFilter jwtAuthFilter,
             UsersService userDetailsService,
-            @Value("${app.cors.allowed-origins:http://localhost:3000}") String allowedOrigins) {
+            @Value("${app.cors.allowed-origins:" + DEFAULT_ALLOWED_ORIGINS + "}") String allowedOrigins) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.userDetailsService = userDetailsService;
         this.allowedOrigins = allowedOrigins;
@@ -46,7 +49,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.GET, "/health", "/health/ready").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/", "/health", "/health/ready").permitAll()
                         .requestMatchers("/auth/**").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
@@ -102,12 +105,13 @@ public class SecurityConfig {
         return config.getAuthenticationManager();
     }
 
-    @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
-        List<String> origins = Arrays.stream(allowedOrigins.split(","))
+    public static List<String> parseAllowedOrigins(String rawAllowedOrigins) {
+        String sourceValue = rawAllowedOrigins == null ? "" : rawAllowedOrigins;
+        List<String> origins = Arrays.stream(sourceValue.split(","))
                 .map(String::trim)
-                .filter(origin -> !origin.isEmpty())
                 .map(origin -> origin.replaceAll("/+$", ""))
+                .filter(origin -> !origin.isEmpty())
+                .distinct()
                 .collect(Collectors.toList());
 
         if (origins.isEmpty()) {
@@ -116,6 +120,12 @@ public class SecurityConfig {
         if (origins.stream().anyMatch(origin -> origin.contains("*"))) {
             throw new IllegalStateException("Wildcard CORS origins are not allowed. Specify explicit origin URLs.");
         }
+        return origins;
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        List<String> origins = parseAllowedOrigins(allowedOrigins);
 
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(origins);
